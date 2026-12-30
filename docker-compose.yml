@@ -1,21 +1,49 @@
-services:
-  app:
-    build: .                 # 동일 폴더의 Dockerfile로 이미지 빌드
-    ports:
-      - '8080:8080'
-    environment:
-      SPRING_PROFILES_ACTIVE: dev
-    depends_on:
-      - db
+# 기존 Compose 파일 형식 표기다. 최신 Docker Compose는 이 값을 무시하고 경고를 표시할 수 있다.
+version: "3.9"
 
-  db:
+services:
+  # backend 네트워크 안에서는 서비스 이름 postgres가 DB 서버의 호스트명이 된다.
+  postgres:
     image: postgres:17
+    # Compose가 실행 전에 셸 또는 .env에서 ${...} 값을 채운다.
+    # PostgreSQL은 빈 데이터 디렉터리를 초기화할 때 이 값으로 DB와 사용자를 만든다.
+    # 기존 볼륨을 재사용하면 .env만 바꿔도 기존 계정의 비밀번호는 바뀌지 않는다.
     environment:
-      POSTGRES_USER: demo
-      POSTGRES_PASSWORD: secret
-      POSTGRES_DB: demo
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    # 왼쪽은 호스트 포트, 오른쪽은 컨테이너 포트다. PC의 DB 도구에서는 localhost:15432로 접속한다.
+    ports:
+      - "15432:5432"
+    # 컨테이너를 교체해도 DB 파일을 유지한다. 단, 앱의 ddl-auto: create는 시작할 때 테이블을 다시 만든다.
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  app:
+    # 현재 폴더를 빌드 컨텍스트로 사용하고 그 안의 Dockerfile로 앱 이미지를 만든다.
+    build: .
+    # 왼쪽은 앱 컨테이너에 전달할 변수명이다. SPRING_PROFILES_ACTIVE가 application.yml의 dev를 덮어쓴다.
+    # prod를 선택하면 application-prod.yml에서 아래 DATASOURCE_* 세 값을 읽는다.
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILE}
+      # 앱 컨테이너에서 localhost는 앱 자신이다. DB에는 서비스 이름과 내부 포트로 접속한다.
+      DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DATASOURCE_USERNAME: ${POSTGRES_USER}
+      DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    # 호스트의 localhost:8080 요청을 application.yml의 server.port로 전달한다.
+    ports:
+      - "8080:8080"
+    # postgres 컨테이너를 먼저 시작한다. DB가 접속을 받을 준비가 될 때까지 기다리지는 않는다.
+    depends_on:
+      - postgres
+    networks:
+      - backend
+
+# 공통 네트워크와 볼륨을 아래에서 선언한다. 각 서비스는 위에서 필요한 항목을 연결한다.
+networks:
+  backend:
 
 volumes:
-  db-data: {}
+  postgres-data:

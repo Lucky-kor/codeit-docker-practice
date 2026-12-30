@@ -1,0 +1,29 @@
+spring:
+  # 앱 프로세스 안에서 H2를 실행하므로 별도의 DB 서버가 필요 없다.
+  datasource:
+    # mem:devdb는 메모리 DB다. MODE는 PostgreSQL 문법 일부를 지원하도록 설정한다.
+    # DB_CLOSE_DELAY=-1은 마지막 연결이 닫혀도 DB를 유지하고 DB_CLOSE_ON_EXIT=FALSE는
+    # JVM 종료 시 H2 자체의 자동 종료 처리를 끈다. 프로세스가 끝나면 메모리 데이터는 사라진다.
+    url: jdbc:h2:mem:devdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    # 로컬 실습용 H2 기본 계정을 사용하며 비밀번호는 비워 둔다.
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      # 앱 시작 시 엔티티를 기준으로 테이블을 다시 만든다.
+      ddl-auto: create
+    # 실행 SQL을 콘솔에 직접 출력한다. 아래 SQL 로거와 함께 켜면 중복 출력될 수 있다.
+    show-sql: true
+    properties:
+      hibernate:
+        # 긴 SQL을 여러 줄로 나눠 읽기 쉽게 출력한다.
+        format_sql: true
+
+logging:
+  # 전체 DEBUG 로그는 양이 많다. 쿼리만 살펴볼 때는 org.hibernate.SQL을 찾는다.
+  # BasicBinder는 Hibernate 5의 바인딩 로거다. Hibernate 6 이상은 org.hibernate.orm.jdbc.bind를 사용한다.
+  level:
+    root: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE

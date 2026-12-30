@@ -19,14 +19,14 @@ public class MessageController {
         this.messageService = messageService;
     }
 
-    // 메시지 생성
+    // 요청을 검증하고 저장한 뒤 201과 새 메시지의 URI를 반환한다.
     @PostMapping
     public ResponseEntity<MessageResponse> create(@Valid @RequestBody MessageCreateRequest req) {
         MessageResponse saved = messageService.create(req);
         return ResponseEntity.created(URI.create("/messages/" + saved.getId())).body(saved);
     }
 
-    // 전체 조회
+    // 전체 메시지를 JSON 배열로 반환한다.
     @GetMapping
     public ResponseEntity<List<MessageResponse>> findAll() {
         return ResponseEntity.ok(messageService.findAll());

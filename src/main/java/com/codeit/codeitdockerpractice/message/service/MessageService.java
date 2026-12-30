@@ -17,12 +17,14 @@ public class MessageService {
         this.messageRepository = messageRepository;
     }
 
+    // 저장 후 DB가 발급한 ID를 응답에 담는다.
     @Transactional
     public MessageResponse create(MessageCreateRequest req) {
         Message saved = messageRepository.save(new Message(req.getContent()));
         return new MessageResponse(saved.getId(), saved.getContent(), saved.getCreatedAt());
     }
 
+    // 조회한 엔티티를 응답 목록으로 변환한다.
     @Transactional(readOnly = true)
     public List<MessageResponse> findAll() {
         return messageRepository.findAll().stream()
